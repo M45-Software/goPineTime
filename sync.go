@@ -61,6 +61,21 @@ func (c *timeSyncController) close() {
 	c.directMode = false
 }
 
+// Stop is asynchronous. Allow the final ATT response (200 ms) and NimBLE's
+// disconnect timeout (500 ms) to finish before the last settings write.
+// Never enter System OFF with a radio DMA transfer still in flight.
+//
+//go:noinline
+func (c *timeSyncController) stopForPowerOff() bool {
+	c.close()
+	deadline := time.Now().Add(time.Second)
+	for radioBusy(c.radio) && time.Now().Before(deadline) {
+		c.radio.Service()
+		time.Sleep(time.Millisecond)
+	}
+	return !radioBusy(c.radio)
+}
+
 func (c *timeSyncController) update(u *watchUI, now time.Time, battery uint8) {
 	// Security and peer GATT work can use deep C call chains. Run the pump
 	// before entering the larger music/weather/time packet processing frames.

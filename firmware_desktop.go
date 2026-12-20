@@ -9,6 +9,9 @@ import (
 
 var simulatorConfirmed bool
 
+// Returning from run after closing SDL powers off the simulated watch.
+func systemOff() {}
+
 func firmwareState() updateState {
 	if os.Getenv("GOPINE_SIM_TRIAL") == "1" && !simulatorConfirmed {
 		return firmwareTrial

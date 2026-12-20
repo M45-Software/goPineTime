@@ -66,6 +66,17 @@ attempt until the next measurement. See [heart-rate investigation](docs/heart-ra
 </p>
 Battery percentage is a voltage estimate, and runtime is still being evaluated.
 
+## Power off
+
+Open **Settings → Power off** and hold the on-screen button for three seconds.
+Swipe right or tap the back arrow to cancel. Press the side button to start
+the watch again. Touch and charger changes do not wake it.
+
+The clock stops while the watch is off, and alarms and timers cannot ring.
+Set or sync the time after restarting. As with other settings saves, use at
+least 20% battery or external power to save pending changes before shutdown.
+Powering off in the desktop simulator closes its window.
+
 ## Build and first install
 
 Requires Go 1.27.4, TinyGo 0.42.0, Python 3, clang, and LLVM tools (`llvm-ar`,

@@ -52,10 +52,10 @@ func changedStrips(previous, next *frameKey) uint32 {
 	switch next.page {
 	case pageStopwatch, pageCountdown:
 		before.timer.value = next.timer.value
-	case pageUpdate:
+	case pageUpdate, pagePowerOff:
 		before.step = next.step
-		top = updateCounterBaseline + int(lo)
-		bottom = max(updateCounterBaseline+int(hi), updateProgressY+3)
+		top = holdCounterBaseline + int(lo)
+		bottom = max(holdCounterBaseline+int(hi), holdProgressY+3)
 	case pagePairing:
 		before.syncSecond = next.syncSecond
 		lo, hi = uifont.Regular18.VerticalBounds()

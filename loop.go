@@ -14,6 +14,7 @@ type watchLoop struct {
 	now        func() time.Time
 	state      func() updateState
 	action     func(uiAction)
+	powerOff   bool
 	save       func(time.Time, powerStatus) time.Time
 	beforeSync func(time.Time)
 }
@@ -145,6 +146,15 @@ func (l *watchLoop) run() error {
 			event = inputEvent{Kind: inputCancel}
 		}
 		if action := l.ui.handle(event, now, l.state(), power); action != actionNone {
+			if action == actionPowerOff {
+				if !l.sync.stopForPowerOff() {
+					l.ui.message = "Bluetooth busy. Retry."
+					continue
+				}
+				// Unwind sensor and vibration cleanup before the final save.
+				l.powerOff = true
+				return nil
+			}
 			l.action(action)
 			painted = false
 		}

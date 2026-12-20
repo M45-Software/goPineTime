@@ -118,6 +118,8 @@ func TestDesktopControlsAndRendering(t *testing.T) {
 		{"unplugged", watchUI{page: pageClock, powerNotice: true}, powerStatus{Percent: 68}},
 		{"clock-24h", watchUI{page: pageClock, use24: true}, powerStatus{Percent: 73}},
 		{"settings", watchUI{page: pageSettings}, powerStatus{Percent: 73}},
+		{"power-off", watchUI{page: pagePowerOff}, powerStatus{Percent: 73}},
+		{"power-off-light", watchUI{page: pagePowerOff, lightMode: true, holding: true, holdStep: 15}, powerStatus{Percent: 73}},
 		{"settings-light", watchUI{page: pageSettings, lightMode: true}, powerStatus{Percent: 73}},
 		{"display-dark", watchUI{page: pageDisplaySettings}, powerStatus{Percent: 73}},
 		{"display-light", watchUI{page: pageDisplaySettings, lightMode: true, brightness: brightnessMedium, touchWake: true}, powerStatus{Percent: 73}},

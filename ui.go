@@ -18,6 +18,7 @@ const (
 	pageClock page = iota
 	pageSettings
 	pageUpdate
+	pagePowerOff
 	pageTrial
 	pageMessage
 	pageTimeSettings
@@ -58,9 +59,14 @@ const (
 	actionKeep
 	actionRevert
 	actionInstallUpdate
+	actionPowerOff
 )
 
-const updateHoldDuration = 3 * time.Second
+const (
+	confirmHoldDuration = 3 * time.Second
+	confirmHoldSteps    = int(confirmHoldDuration / (100 * time.Millisecond))
+	confirmTimeout      = 30 * time.Second
+)
 
 type watchUI struct {
 	page           page
@@ -126,7 +132,7 @@ func (u *watchUI) back(state updateState) {
 		u.page = pageHealth
 	} else if u.page == pageHealth {
 		u.page = pageApps
-	} else if u.page == pagePhone {
+	} else if u.page == pagePhone || u.page == pagePowerOff {
 		u.page = pageSettings
 	} else if u.page == pageNotification {
 		u.page = pageInbox
@@ -232,12 +238,12 @@ func (u *watchUI) handle(e inputEvent, now time.Time, state updateState, power p
 		if e.Kind == inputSleep && (u.page == pageSetTime || u.page == pageSetDate) {
 			u.page = pageTimeSettings // Sleeping discards an unfinished edit.
 		}
-		if e.Kind == inputSleep && (u.page == pageAlarmEdit || u.page == pageAlarmRepeat || u.page == pageCountdownEdit) {
+		if e.Kind == inputSleep && (u.page == pagePowerOff || u.page == pageAlarmEdit || u.page == pageAlarmRepeat || u.page == pageCountdownEdit) {
 			u.back(state)
 		}
 		return actionNone
 	}
-	if u.page == pageUpdate && !now.Before(u.expires) {
+	if (u.page == pageUpdate || u.page == pagePowerOff) && !now.Before(u.expires) {
 		u.back(state)
 		return actionNone
 	}
@@ -257,21 +263,29 @@ func (u *watchUI) handle(e inputEvent, now time.Time, state updateState, power p
 		}
 		return actionNone
 	}
-	if u.page == pageUpdate {
+	if u.page == pageUpdate || u.page == pagePowerOff {
+		allowed := state == firmwareConfirmed && updatePowerOK(power)
+		if u.page == pagePowerOff {
+			allowed = state != firmwareTrial
+		}
 		if e.Kind == inputPress {
 			u.cancelHold()
-			if inRect(e, 24, 174, 216, 218) && state == firmwareConfirmed && updatePowerOK(power) {
+			if inRect(e, 24, 174, 216, 218) && allowed {
 				u.holding, u.holdSince = true, now
 			}
 		} else if e.Kind == inputHold && u.holding {
-			if !inRect(e, 24, 174, 216, 218) || state != firmwareConfirmed || !updatePowerOK(power) {
+			if !inRect(e, 24, 174, 216, 218) || !allowed {
 				u.cancelHold()
 				return actionNone
 			}
 			// Both the input tracker and this screen must have seen a fresh press.
 			held := min(e.Held, now.Sub(u.holdSince))
-			u.holdStep = int(min(held, updateHoldDuration) / (100 * time.Millisecond))
-			if held >= updateHoldDuration {
+			u.holdStep = int(min(held, confirmHoldDuration) / (100 * time.Millisecond))
+			if held >= confirmHoldDuration {
+				if u.page == pagePowerOff {
+					u.cancelHold()
+					return actionPowerOff
+				}
 				u.showMessage("Starting updater. Keep power connected.")
 				return actionStartUpdate
 			}
@@ -304,6 +318,11 @@ func (u *watchUI) handle(e inputEvent, now time.Time, state updateState, power p
 			u.page = pageTimeSettings
 		} else if inRect(e, 16, 88, 224, 128) {
 			u.openPhone()
+		} else if inRect(e, 16, 134, 122, 174) {
+			u.page = pageDisplaySettings
+		} else if inRect(e, 128, 134, 224, 174) && state != firmwareTrial {
+			u.cancelHold()
+			u.page, u.expires, u.message = pagePowerOff, now.Add(confirmTimeout), ""
 		} else if inRect(e, 16, 180, 224, 220) {
 			switch state {
 			case firmwareUnavailable:
@@ -317,11 +336,9 @@ func (u *watchUI) handle(e inputEvent, now time.Time, state updateState, power p
 					u.showMessage("Charge to at least 20 percent first.")
 				} else {
 					u.cancelHold()
-					u.page, u.expires = pageUpdate, now.Add(30*time.Second)
+					u.page, u.expires = pageUpdate, now.Add(confirmTimeout)
 				}
 			}
-		} else if inRect(e, 16, 134, 224, 174) {
-			u.page = pageDisplaySettings
 		}
 	case pageMessage:
 		if inRect(e, 40, 174, 200, 218) {
@@ -439,8 +456,8 @@ func (u *watchUI) timeLabel(now time.Time) string {
 	return string(text[start:])
 }
 
-const updateCounterBaseline = 122
-const updateProgressY = 134
+const holdCounterBaseline = 122
+const holdProgressY = 134
 
 func (u *watchUI) draw(d canvas, now time.Time) {
 	if u.page == pageHeartSignal {
@@ -524,21 +541,35 @@ func (u *watchUI) draw(d canvas, now time.Time) {
 		centered(d, &uifont.Regular18, 29, "Settings", white)
 		clockControl(d, 16, 42, 208, 40, "Time & date", card)
 		clockControl(d, 16, 88, 208, 40, "Bluetooth", card)
-		clockControl(d, 16, 134, 208, 40, "Display", card)
+		clockControl(d, 16, 134, 106, 40, "Display", card)
+		clockControl(d, 128, 134, 96, 40, "Power off", card)
 		clockControl(d, 16, 180, 208, 40, "Firmware update", card)
 		return
 	}
-	centered(d, &uifont.Regular18, 29, "goPine "+firmwareVersion, muted)
+	if u.page == pagePowerOff {
+		centered(d, &uifont.Regular18, 29, "Power off?", white)
+		centered(d, &uifont.Regular18, 55, "Alarms won't ring.", warning)
+		centered(d, &uifont.Regular18, 77, "Side button to start.", muted)
+		centered(d, &uifont.Regular18, 98, "Then sync the time.", muted)
+	} else {
+		centered(d, &uifont.Regular18, 29, "goPine "+firmwareVersion, muted)
+	}
 	switch u.page {
-	case pageUpdate:
-		centered(d, &uifont.Regular18, 64, "Install update", white)
-		centered(d, &uifont.Regular18, 88, "Hold to connect", muted)
-		remaining := 30 - u.holdStep
+	case pageUpdate, pagePowerOff:
+		if u.page == pageUpdate {
+			centered(d, &uifont.Regular18, 64, "Install update", white)
+			centered(d, &uifont.Regular18, 88, "Hold to connect", muted)
+		}
+		remaining := confirmHoldSteps - u.holdStep
 		countdown := decimal(remaining/10) + "." + decimal(remaining%10) + "s"
-		centered(d, &uifont.Regular18, updateCounterBaseline, countdown, accent)
-		gfx.FillBox(d, 30, updateProgressY, 180, 3, card)
-		gfx.FillBox(d, 30, updateProgressY, int16(u.holdStep)*180/30, 3, accent)
-		centered(d, &uifont.Regular18, 159, "Swipe back to cancel", muted)
+		centered(d, &uifont.Regular18, holdCounterBaseline, countdown, accent)
+		gfx.FillBox(d, 30, holdProgressY, 180, 3, card)
+		gfx.FillBox(d, 30, holdProgressY, int16(u.holdStep*180/confirmHoldSteps), 3, accent)
+		if u.page == pagePowerOff && u.message != "" {
+			centered(d, &uifont.Regular18, 159, u.message, warning)
+		} else {
+			centered(d, &uifont.Regular18, 159, "Swipe back to cancel", muted)
+		}
 		drawButton(d, 24, 192, "PRESS AND HOLD", true)
 	case pageTrial:
 		centered(d, &uifont.Regular18, 64, "Keep this build?", white)

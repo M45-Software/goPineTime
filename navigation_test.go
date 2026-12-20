@@ -8,7 +8,7 @@ import (
 func TestSharedBackButtonDrawingAndNavigation(t *testing.T) {
 	now := time.Unix(100, 0)
 	for _, tc := range []struct{ from, to page }{
-		{pageSettings, pageClock}, {pageApps, pageClock}, {pageUpdate, pageSettings}, {pageMessage, pageSettings},
+		{pageSettings, pageClock}, {pageApps, pageClock}, {pageUpdate, pageSettings}, {pagePowerOff, pageSettings}, {pageMessage, pageSettings},
 		{pageTimeSettings, pageSettings}, {pageSetTime, pageTimeSettings}, {pageSetDate, pageTimeSettings}, {pageTimeSync, pageTimeSettings},
 		{pageAlarms, pageApps}, {pageAlarmEdit, pageAlarms}, {pageAlarmRepeat, pageAlarms}, {pageStopwatch, pageApps}, {pageCountdown, pageApps}, {pageCountdownEdit, pageCountdown},
 		{pageWeather, pageApps}, {pageWeatherForecast, pageWeather}, {pageWeatherSync, pageWeather},

@@ -13,6 +13,9 @@ func main() {
 	}
 }
 
+// Keep the application frame visible to the firmware stack budget check.
+//
+//go:noinline
 func run() error {
 	app, err := openApplication()
 	if err != nil {
@@ -53,7 +56,7 @@ func openApplication() (*watchApplication, error) {
 	// actually about to write, rather than waking periodically for the ADC.
 	settings.writePowerOK = func() bool { return updatePowerOK(display.PowerStatus()) }
 	beforeReset := func() {
-		// Best effort: clock storage failure must not prevent OTA or rollback.
+		// Best effort: clock storage failure must not prevent reset or shutdown.
 		allowed := updatePowerOK(display.PowerStatus())
 		idle := !radioBusy(syncController.radio)
 		settings.flush(&ui, time.Now(), allowed && idle)
@@ -128,18 +131,27 @@ func openApplication() (*watchApplication, error) {
 			updater.install(&ui)
 		}
 	}
-	return &watchApplication{
-		loop: loop,
-		close: func() {
-			_ = updater.release()
-			syncController.close()
-			activeTimeRadio = nil
-			_ = display.Close()
-		},
-		flush: func() {
-			settings.flush(&ui, time.Now(), updatePowerOK(display.PowerStatus()) && firmwareState() == firmwareConfirmed && !radioBusy(syncController.radio))
-		},
-	}, nil
+	app := &watchApplication{loop: loop}
+	app.close = func() {
+		_ = updater.release()
+		syncController.close()
+		activeTimeRadio = nil
+		_ = display.Close()
+		if app.loop.powerOff {
+			systemOff()
+		}
+	}
+	app.flush = func() {
+		if firmwareState() != firmwareConfirmed {
+			return
+		}
+		if app.loop.powerOff {
+			beforeReset()
+			return
+		}
+		settings.flush(&ui, time.Now(), updatePowerOK(display.PowerStatus()) && !radioBusy(syncController.radio))
+	}
+	return app, nil
 }
 
 // Exclude input timestamps: 50Hz touch polling should repaint only when visible

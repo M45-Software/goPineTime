@@ -76,6 +76,31 @@ func (p portPin) armSense(high bool) {
 	nrf.P0.PIN_CNF[p].ReplaceBits(sense, nrf.GPIO_PIN_CNF_SENSE_Msk>>nrf.GPIO_PIN_CNF_SENSE_Pos, nrf.GPIO_PIN_CNF_SENSE_Pos)
 }
 
+func clearWakeSources() {
+	for pin := range nrf.P0.PIN_CNF {
+		portPin(pin).disableSense()
+	}
+	nrf.P0.DETECTMODE.Set(nrf.GPIO_DETECTMODE_DETECTMODE_LDETECT)
+	nrf.P0.LATCH.Set(0xffffffff)
+	_ = nrf.P0.LATCH.Get()
+	nrf.GPIOTE.EVENTS_PORT.Set(0)
+}
+
+// System OFF retains GPIO configuration and resets the CPU on wake. Keep
+// BUTTON_OUT driven high, but discard charger, touch and stale PORT events.
+func systemOff() {
+	interrupt.Disable()
+	nrf.GPIOTE.INTENCLR.Set(0xffffffff)
+	clearWakeSources()
+	portPin(machine.BUTTON_IN).armSense(true)
+	arm.Asm("dsb")
+	nrf.POWER.SYSTEMOFF.Set(nrf.POWER_SYSTEMOFF_SYSTEMOFF_Enter)
+	arm.Asm("dsb")
+	for { // System OFF is emulated with a debugger attached.
+		arm.Asm("wfe")
+	}
+}
+
 func configureInputInterrupts() {
 	// Like InfiniTime's hi_accuracy=false inputs, use the low-power PORT
 	// detector instead of clocked GPIOTE IN channels. LDETECT retains pulses
@@ -86,13 +111,7 @@ func configureInputInterrupts() {
 		nrf.GPIOTE.EVENTS_IN[i].Set(0)
 	}
 	// MCUboot jumps here without necessarily resetting GPIO configuration.
-	// Clear inherited wake sources before arming our button/touch/charger pins.
-	for pin := range nrf.P0.PIN_CNF {
-		nrf.P0.PIN_CNF[pin].ClearBits(nrf.GPIO_PIN_CNF_SENSE_Msk)
-	}
-	nrf.P0.DETECTMODE.Set(nrf.GPIO_DETECTMODE_DETECTMODE_LDETECT)
-	nrf.P0.LATCH.Set(0xffffffff)
-	nrf.GPIOTE.EVENTS_PORT.Set(0)
+	clearWakeSources()
 	installInputInterrupt()
 	nrf.GPIOTE.INTENSET.Set(nrf.GPIOTE_INTENSET_PORT)
 

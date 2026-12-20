@@ -50,7 +50,7 @@ func nextLoopDelay(now time.Time, u *watchUI, nextPower time.Time, awake bool) t
 		schedule.by(nextPower)
 		schedule.after(nextMinuteDelay(u.clock.Now(now)))
 	}
-	if awake && u.page == pageUpdate {
+	if awake && (u.page == pageUpdate || u.page == pagePowerOff) {
 		schedule.by(u.expires)
 	}
 	if awake && u.page == pageTimeSync {
