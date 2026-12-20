@@ -12,7 +12,7 @@ const source = readFileSync(new URL('./app.mjs', import.meta.url), 'utf8');
 const html = readFileSync(new URL('./index.html', import.meta.url), 'utf8');
 const manifest = {schema: 1, firmware: {
   version: '0.3.15', package: 'firmware/gopine-update-0.3.15.zip', sha256: 'a'.repeat(64),
-  releaseUrl: 'https://github.com/Distortions81/goPineTime/releases/tag/v0.3.15',
+  releaseUrl: 'https://github.com/M45-Software/goPineTime/releases/tag/v0.3.15',
 }};
 const packageBytes = Uint8Array.of(1, 2, 3, 4);
 const checked = {version: '0.3.15', image: Uint8Array.of(5, 6, 7), sha256: manifest.firmware.sha256};
@@ -83,7 +83,7 @@ function app(options = {}) {
   }
   assert.equal((source.match(/^import .*;$/gm) || []).length, 4, 'update dependency injection when app imports change');
   runInNewContext(source.replace(/^import .*;\n/gm, ''), {
-    document, window, navigator, location: {href: 'https://distortions81.github.io/goPineTime/'},
+    document, window, navigator, location: {href: 'https://m45-software.github.io/goPineTime/'},
     URL, Uint8Array, DOMException, DecompressionStream: options.validation === false ? undefined : DecompressionStream,
     AbortController, setTimeout: options.setTimeout || setTimeout, clearTimeout: options.clearTimeout || clearTimeout,
     crypto: webcrypto, MAX_PACKAGE_BYTES, browserSupport, connectionReadiness, DirectUpdater, UpdateError, UpdateDiagnostics, browserDescription,
@@ -109,6 +109,8 @@ test('latest release downloads by default, stays disabled through validation, an
     inspect: () => validation.promise});
   await until(() => page.calls.fetch.length === 2);
   assert.equal(page.calls.fetch[1][0], manifest.firmware.package);
+  assert.equal(page.get('release-link').hidden, false);
+  assert.equal(page.get('release-link').href, manifest.firmware.releaseUrl);
   assert.equal(page.get('connect').disabled, true);
   assert.equal(page.get('file').disabled, true);
   download.resolve(new Response(new ReadableStream({start(controller) {

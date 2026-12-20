@@ -370,7 +370,7 @@ async function loadRelease() {
     $('latest').textContent = `Use release ${release.version}`;
     $('release-description').textContent = `goPine ${release.version} is the latest published release. You can also choose a local build.`;
     const releaseUrl = new URL(candidate.releaseUrl);
-    if (releaseUrl.origin === 'https://github.com' && releaseUrl.pathname.startsWith('/Distortions81/goPineTime/releases/tag/')) {
+    if (releaseUrl.origin === 'https://github.com' && releaseUrl.pathname.startsWith('/M45-Software/goPineTime/releases/tag/')) {
       $('release-link').href = releaseUrl.href;
       $('release-link').hidden = false;
     }

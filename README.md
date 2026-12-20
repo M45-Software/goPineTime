@@ -151,7 +151,7 @@ From the repository root, fetch the pinned BLE dependency and build:
 ```sh
 git clone https://github.com/InfiniTimeOrg/InfiniTime.git build/deps/InfiniTime
 git -C build/deps/InfiniTime checkout --detach 6c119eb52206b580b556b41633dddc1e1b66a8da
-version=0.3.39  # Set to the version you are building.
+version=0.3.40  # Set to the version you are building.
 bash scripts/build-ota.sh --bootstrap "$version"
 bash scripts/build-ota.sh --ble "$version"
 go run ./cmd/otapack \
@@ -252,6 +252,7 @@ The capture test renders through the desktop simulator’s SDL display. README
 images use the matching capture names, except `health.png`, which uses
 `health-periodic.png`. Copy the selected captures into `docs/images/`.
 
-Tagging `vMAJOR.MINOR.PATCH` runs the tested BLE release workflow. It publishes
+To include release highlights, add `docs/releases/vMAJOR.MINOR.PATCH.md` before
+tagging. Tagging `vMAJOR.MINOR.PATCH` runs the BLE release workflow. It publishes
 update ZIPs and resource reports; wired bootstrap images are built locally.
 The [BLE port README](internal/ble_nimble/README.md) covers architecture and tests.

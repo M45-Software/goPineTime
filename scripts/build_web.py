@@ -232,7 +232,7 @@ def build(source, output, repository, client=None, offline=False):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--repository', default=os.environ.get('GITHUB_REPOSITORY', 'Distortions81/goPineTime'))
+    parser.add_argument('--repository', default=os.environ.get('GITHUB_REPOSITORY', 'M45-Software/goPineTime'))
     parser.add_argument('--source', type=pathlib.Path, default=ROOT / 'web')
     parser.add_argument('--output', type=pathlib.Path, default=ROOT / 'build/web')
     parser.add_argument('--offline', action='store_true', help='Stage UI without fetching any releases')

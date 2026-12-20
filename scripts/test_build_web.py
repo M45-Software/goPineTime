@@ -13,7 +13,7 @@ from unittest.mock import patch
 
 import build_web as web
 
-REPOSITORY = 'Distortions81/goPineTime'
+REPOSITORY = 'M45-Software/goPineTime'
 COMMIT = 'a' * 40
 
 

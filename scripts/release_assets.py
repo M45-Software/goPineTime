@@ -50,9 +50,11 @@ def stage(tag, commit, repository, source, output):
     docs = f'https://github.com/{repository}/blob/{commit}/README.md'
     owner, name = repository.split('/')
     browser_updater = f'https://{owner.lower()}.github.io/{name}/'
+    highlights_file = pathlib.Path(__file__).resolve().parents[1] / 'docs' / 'releases' / f'{tag}.md'
+    highlights = highlights_file.read_text(encoding='utf-8').strip() + '\n\n' if highlights_file.is_file() else ''
     notes = f'''# goPine {version}
 
-Update with the [browser updater]({browser_updater}) or download
+{highlights}Update with the [browser updater]({browser_updater}) or download
 `{package.name}`. Requires goPine 0.3.22+ with Bluetooth support.
 Open **Settings → Firmware Update**, transfer, then tap **INSTALL** and **KEEP**.
 
