@@ -139,7 +139,7 @@ Powering off in the desktop simulator closes its window.
 
 ## Build and first install
 
-Requires Go 1.27.4, TinyGo 0.42.0, Python 3, clang, and LLVM tools (`llvm-ar`,
+Requires Go 1.27.5, TinyGo 0.42.0, Python 3, clang, and LLVM tools (`llvm-ar`,
 `llvm-nm`, `llvm-dwarfdump`, `llvm-objdump`). For flashing, use a 3.3 V SWD probe
 with access to the PineTime debug pads and a programmer such as pyOCD.
 
@@ -202,8 +202,9 @@ Build with `bash scripts/build-ota.sh --ble "$version"`, or download a release Z
 4. Tap **INSTALL**, then **KEEP** after reboot.
 
 On Linux Chrome, Bluetooth may require enabling
-`chrome://flags/#enable-experimental-web-platform-features`. For the Linux/BlueZ
-uploader and local web controls:
+`chrome://flags/#enable-experimental-web-platform-features`. The Linux/BlueZ
+uploader requires Python 3.10 or later and installs Bleak in a local virtual
+environment. To launch its web controls, run
 
 ```sh
 bash scripts/ota-update.sh "$version" \

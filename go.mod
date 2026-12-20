@@ -1,6 +1,6 @@
 module github.com/Distortions81/goPine
 
-go 1.27.4
+go 1.27.5
 
 require (
 	github.com/veandco/go-sdl2 v0.4.40

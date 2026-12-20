@@ -523,7 +523,7 @@ class BlueZTransport:
         # Pair normally leaves the watch connected and no longer advertising.
         # Reuse the discovered BLEDevice so Bleak does not start another scan
         # and fail to find that already-connected peripheral by address.
-        self.client = self.client_class(self.found_device or ADDRESS, adapter=ADAPTER, timeout=15)
+        self.client = self.client_class(self.found_device or ADDRESS, bluez={'adapter': ADAPTER}, timeout=15)
         await self.client.connect()
         if not self.client.is_connected:
             raise CheckFailed('Connection did not become active')
@@ -539,7 +539,7 @@ class BlueZTransport:
     async def discover(self):
         # Scanning creates the selected BlueZ device object without Connect or
         # GATT service discovery. Pair itself owns subsequent link setup.
-        found = await self.scanner_class.find_device_by_address(ADDRESS, timeout=12, adapter=ADAPTER)
+        found = await self.scanner_class.find_device_by_address(ADDRESS, timeout=12, bluez={'adapter': ADAPTER})
         if found is None:
             raise CheckFailed('Configured watch was not discovered on hci1')
         self.found_device = found

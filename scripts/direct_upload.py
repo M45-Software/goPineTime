@@ -258,8 +258,7 @@ async def connected_target(address, adapter, properties_reader=None, device_fact
     # the existing path avoids Bleak's implicit advertisement scan; its client
     # skips Device1.Connect if BlueZ still reports this device connected.
     name = properties.get('Alias') or properties.get('Name')
-    return device_factory(address.upper(), name,
-                          {'path': path, 'props': properties}, properties.get('RSSI', -127))
+    return device_factory(address.upper(), name, {'path': path, 'props': properties})
 
 
 async def upload(args, scanner=None, client_factory=None, connected_finder=None):
@@ -268,6 +267,7 @@ async def upload(args, scanner=None, client_factory=None, connected_finder=None)
         scanner, client_factory = BleakScanner, BleakClient
     connected_finder = connected_finder or connected_target
     _, _, image, _ = ota_package.read_package(args.package, args.sha256)
+    bluez = {'adapter': args.adapter}
     timings = TransferTiming()
     deadline = time.monotonic() + 90
     last_progress = 0
@@ -282,12 +282,12 @@ async def upload(args, scanner=None, client_factory=None, connected_finder=None)
         try:
             device = await connected_finder(args.address, args.adapter)
             if device is None:
-                device = await scanner.find_device_by_address(args.address, timeout=5, adapter=args.adapter)
+                device = await scanner.find_device_by_address(args.address, timeout=5, bluez=bluez)
             else:
                 print(f'Using the configured watch connection on {args.adapter}.', flush=True)
             if device is None:
                 continue
-            async with client_factory(device, timeout=15, adapter=args.adapter) as client:
+            async with client_factory(device, timeout=15, bluez=bluez) as client:
                 if client.services.get_service(SERVICE) is None:
                     raise Rejected('Selected watch does not support goPine direct updates')
                 await send_connected(client, image, args.session, progress, last_progress, timings)

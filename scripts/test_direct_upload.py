@@ -117,8 +117,8 @@ class ConnectedTargetTests(unittest.IsolatedAsyncioTestCase):
 
     async def find(self, properties):
         reader = AsyncMock(return_value=properties)
-        def device_factory(address, name, details, rssi):
-            return SimpleNamespace(address=address, name=name, details=details, rssi=rssi)
+        def device_factory(address, name, details):
+            return SimpleNamespace(address=address, name=name, details=details)
         device = await direct.connected_target(self.address, self.adapter, reader, device_factory)
         reader.assert_awaited_once_with(self.path)
         return device
@@ -175,7 +175,7 @@ class ConnectedTargetTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(client.offset, 500)
         self.assertTrue(client.cleaned)
         self.assertIs(selected[0][0], device)
-        self.assertEqual(selected[0][1]['adapter'], self.adapter)
+        self.assertEqual(selected[0][1]['bluez'], {'adapter': self.adapter})
         scanner.find_device_by_address.assert_not_awaited()
         lookup.assert_awaited_once_with(self.address, self.adapter)
 
@@ -190,7 +190,7 @@ class ConnectedTargetTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(client.offset, 500)
                 self.assertTrue(client.cleaned)
                 self.assertIs(selected[0][0], advertised)
-                scanner.find_device_by_address.assert_awaited_once_with(self.address, timeout=5, adapter=self.adapter)
+                scanner.find_device_by_address.assert_awaited_once_with(self.address, timeout=5, bluez={'adapter': self.adapter})
 
 
 class DBusLookupTests(unittest.IsolatedAsyncioTestCase):

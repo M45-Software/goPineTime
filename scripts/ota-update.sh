@@ -14,7 +14,8 @@ else
     python3 -m venv build/ota/venv
   fi
 fi
-if ! "$python_bin" -c 'import bleak' 2>/dev/null; then
-  "$python_bin" -m pip install --disable-pip-version-check bleak==0.22.3
+bleak_version=3.1.0
+if ! "$python_bin" -c 'import sys; from importlib.metadata import version; sys.exit(version("bleak") != sys.argv[1])' "$bleak_version" 2>/dev/null; then
+  "$python_bin" -m pip install --disable-pip-version-check "bleak==$bleak_version"
 fi
 exec "$python_bin" -u scripts/ota_update.py "$@"

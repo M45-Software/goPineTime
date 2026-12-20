@@ -141,7 +141,7 @@ async def run(args, recorder):
         for cycle in range(args.cycles if args.mode == 'probe' else 1):
             agent.requested = False
             recorder.emit('cycle_start', cycle=cycle + 1, adapter=args.adapter, address=args.address)
-            client = BleakClient(args.address, adapter=args.adapter, timeout=12)
+            client = BleakClient(args.address, bluez={'adapter': args.adapter}, timeout=12)
             try:
                 await asyncio.wait_for(client.connect(), 15)
                 recorder.emit('connected', characteristics=len(client.services.characteristics))
